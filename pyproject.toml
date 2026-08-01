@@ -1,0 +1,12 @@
+[project]
+name = "milhacerta"
+version = "17.0.0"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "Flask==3.1.1",
+    "playwright==1.53.0",
+]
+
+[tool.milhacerta]
+python-version = "3.14.6"
+build-requirements = "requirements-build.txt"

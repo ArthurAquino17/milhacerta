@@ -1,0 +1,892 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Gerencie milhas e encontre viagens com o melhor valor.">
+  <title>MilhaCerta | Suas milhas, mais longe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v={{ app_version }}">
+</head>
+<body class="auth-required">
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <p class="eyebrow">MILHACERTA</p>
+      <h1>Entrar no MilhaCerta</h1>
+      <p class="auth-copy">Use um usuario local unico para carteira, comparacoes e controle financeiro. Os dados ficam neste computador.</p>
+      <div class="auth-grid">
+        <form id="auth-create-form" class="auth-form">
+          <strong>Novo usuario</strong>
+          <input name="name" placeholder="Nome" required>
+          <input name="email" type="email" placeholder="Email" required>
+          <input name="password" type="password" placeholder="Senha" required>
+          <button class="primary" type="submit">Criar usuario</button>
+        </form>
+        <form id="auth-login-form" class="auth-form">
+          <strong>Ja tenho usuario</strong>
+          <input name="identifier" placeholder="Usuario ou email" required>
+          <input name="password" type="password" placeholder="Senha">
+          <button class="text-button" type="submit">Entrar</button>
+        </form>
+      </div>
+      <p id="auth-status" class="auth-status" role="status"></p>
+    </div>
+  </section>
+
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">M</span> MilhaCerta</a>
+    <nav aria-label="Abas principais">
+      <a href="#painel">Visão geral</a>
+      <a href="#comparar-agora">Comparar agora</a>
+      <a href="#buscar">Pesquisar voos</a>
+      <a href="#metabuscadores">Fontes</a>
+      <a href="#glossario">Como funciona</a>
+      <a href="#geracao-valor">Acumular melhor</a>
+      <a href="#decisao">Valor real</a>
+      <a href="#compras">Decidir compra</a>
+      <a href="#cartoes">Cartoes</a>
+      <a href="#catalogos">Catálogos</a>
+      <a href="#mapa">Mapa</a>
+      <a href="#hoteis">Hotéis</a>
+      <a href="#financas">Finanças</a>
+      <a href="#transferir">Transferência</a>
+      <a href="#scraper">Automação</a>
+      <a href="#operacao">Sistema</a>
+    </nav>
+    <button class="profile" aria-label="Abrir perfil">MM</button>
+  </header>
+
+  <aside class="side-nav" aria-label="Fluxos do aplicativo">
+    <a href="#painel"><span>01</span>Painel</a>
+    <a href="#comparar-agora"><span>02</span>Comparar</a>
+      <a href="#metabuscadores"><span>03</span>Pesquisa</a>
+      <a href="#geracao-valor"><span>04</span>Gerar valor</a>
+      <a href="#decisao"><span>05</span>Decidir</a>
+      <a href="#cartoes"><span>06</span>Cartoes</a>
+      <a href="#financas"><span>07</span>Financas</a>
+      <a href="#transferir"><span>08</span>Transferir</a>
+  </aside>
+
+  <main id="inicio">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">PAINEL DE DECISAO</p>
+        <h1>MilhaCerta</h1>
+        <p class="hero-copy">Compare dinheiro, milhas reais, tabelas fixas, dinamicas e programas Avios sem tratar estimativa como cotacao oficial.</p>
+      </div>
+      <div class="total-card">
+        <p>Saldo total estimado</p>
+        <strong>{{ "{:,.0f}".format(total).replace(",", ".") }}</strong>
+        <span>{% if balances %}milhas em {{ balances|length }} programa(s){% else %}nenhum saldo cadastrado{% endif %}</span>
+        <div class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
+    <section class="workflow-hub" aria-label="Fluxos principais">
+      <a href="#painel"><span>01</span><strong>Painel integrado</strong><small>Resumo, alertas, funcoes e proximas acoes.</small></a>
+      <a href="#comparar-agora"><span>02</span><strong>Comparar viagem agora</strong><small>Dinheiro, milhas reais e estimativa automatica.</small></a>
+      <a href="#metabuscadores"><span>03</span><strong>Pesquisa assistida</strong><small>Dinheiro, award, bot assistido e envio ao motor.</small></a>
+      <a href="#geracao-valor"><span>04</span><strong>Geracao de valor</strong><small>Como acumular em cada programa antes de transferir.</small></a>
+      <a href="#cartoes"><span>05</span><strong>Cartoes e CPM</strong><small>Custo automatico, pontos anuais e carteira.</small></a>
+      <a href="#financas"><span>06</span><strong>Financas</strong><small>Renda, despesas, metas, orcamento e investimentos no MilhaCerta.</small></a>
+      <a href="#transferir"><span>07</span><strong>Planejar transferencia</strong><small>Bonus, prazo, risco e pontos necessarios.</small></a>
+    </section>
+
+    <section id="painel" class="section-block app-dashboard-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">PAINEL INTEGRADO</p><h2>Controle do MilhaCerta</h2></div>
+        <p class="section-note">Todas as funcoes em uma frente: comparar, pesquisar, decidir, cartoes, financas, hoteis, catalogos, mapa e operacao.</p>
+      </div>
+      <div id="app-dashboard-kpis" class="app-dashboard-kpis"></div>
+      <div class="app-dashboard-layout">
+        <article>
+          <div class="panel-title"><p class="eyebrow">ACOES PRINCIPAIS</p><span>Uso diario</span></div>
+          <div class="app-action-grid">
+            <a href="#comparar-agora"><strong>Comparar viagem</strong><span>Dinheiro x milhas com tabela e saldo.</span></a>
+            <a href="#metabuscadores"><strong>Pesquisar oferta</strong><span>Google Voos, award e metabusca assistida.</span></a>
+            <a href="#decisao"><strong>Decidir resgate</strong><span>CPM, saldo, bonus e vencimento.</span></a>
+            <a href="#financas"><strong>Lancar despesa</strong><span>Cartoes, faturas, relatorios e backup.</span></a>
+            <a href="#cartoes"><strong>Calcular cartao</strong><span>CPM real com gasto da fatura.</span></a>
+            <a href="#transferir"><strong>Planejar transferencia</strong><span>Bonus, prazo e pontos necessarios.</span></a>
+          </div>
+        </article>
+        <article>
+          <div class="panel-title"><p class="eyebrow">DASHBOARDS</p><span>Resumo operacional</span></div>
+          <div id="app-dashboard-insights" class="mini-list"></div>
+        </article>
+      </div>
+      <div class="app-function-grid" id="app-function-grid">
+        <a href="#compras"><strong>Compras</strong><span>Produto, voucher ou dinheiro.</span></a>
+        <a href="#geracao-valor"><strong>Gerar valor</strong><span>Programas e formas de acumular.</span></a>
+        <a href="#catalogos"><strong>Catalogos</strong><span>Programas, aeroportos e ferramentas.</span></a>
+        <a href="#mapa"><strong>Mapa</strong><span>Aeroportos e regioes de emissao.</span></a>
+        <a href="#hoteis"><strong>Hoteis</strong><span>Redes, beneficios e pontos.</span></a>
+        <a href="#operacao"><strong>Operacao</strong><span>Backup, dados e saude do app.</span></a>
+      </div>
+    </section>
+
+    <section id="comparar-agora" class="section-block quick-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">USO DIARIO</p><h2>Comparador rapido</h2></div>
+        <p class="section-note">Dinheiro contra milhas reais, tabela fixa ou dinamica, em uma unica tela.</p>
+      </div>
+      <p class="section-help">Comece pela rota, escolha uma cotação e compare o custo efetivo antes de abrir fontes externas.</p>
+      <div class="quick-layout">
+        <form id="quick-compare-form" class="quick-form">
+          <label>Rota ou viagem<input name="route" placeholder="GRU -> REC" value="GRU -> REC"></label>
+          <label>Data<input name="travel_date" type="date"></label>
+          <label>Valor em dinheiro (R$)<input name="cash_price" type="number" min="0.01" step="0.01" value="1500" required></label>
+          <label>Taxas no dinheiro/resgate (R$)<input name="taxes" type="number" min="0" step="0.01" value="0"></label>
+          <label>Regiao<select name="route_region"><option value="brazil">Brasil</option><option value="south_america">America do Sul</option><option value="north_america">America do Norte</option><option value="europe">Europa</option><option value="other">Outras</option></select></label>
+          <label>Cabine<select name="cabin"><option value="economy">Economica</option><option value="premium_economy">Premium economy</option><option value="business">Executiva</option><option value="first">Primeira classe</option></select></label>
+          <label>Valor do milheiro para estimar (R$)<input name="mile_value_per_thousand" type="number" min="0.01" step="0.01" placeholder="auto"></label>
+          <div class="quick-quotes">
+            <div class="quick-quotes-head"><span>Programa</span><span>Milhas</span><span>Tipo</span><span>Taxas</span></div>
+            <div class="quick-quote-row"><input class="quick-program" value="Smiles" aria-label="Programa 1"><input class="quick-miles" type="number" min="0" value="30000" aria-label="Milhas 1"><select class="quick-model" aria-label="Tipo 1"><option value="dynamic">Dinamica</option><option value="fixed">Tabela fixa</option><option value="promo">Promocao</option><option value="partner">Parceira</option></select><input class="quick-fees" type="number" min="0" step="0.01" value="0" aria-label="Taxas 1"></div>
+            <div class="quick-quote-row"><input class="quick-program" value="LATAM Pass" aria-label="Programa 2"><input class="quick-miles" type="number" min="0" value="28000" aria-label="Milhas 2"><select class="quick-model" aria-label="Tipo 2"><option value="dynamic">Dinamica</option><option value="fixed">Tabela fixa</option><option value="promo">Promocao</option><option value="partner">Parceira</option></select><input class="quick-fees" type="number" min="0" step="0.01" value="0" aria-label="Taxas 2"></div>
+            <div class="quick-quote-row"><input class="quick-program" value="Azul Fidelidade" aria-label="Programa 3"><input class="quick-miles" type="number" min="0" value="35000" aria-label="Milhas 3"><select class="quick-model" aria-label="Tipo 3"><option value="dynamic">Dinamica</option><option value="fixed">Tabela fixa</option><option value="promo">Promocao</option><option value="partner">Parceira</option></select><input class="quick-fees" type="number" min="0" step="0.01" value="0" aria-label="Taxas 3"></div>
+            <div class="quick-quote-row"><input class="quick-program" value="Executive Club" aria-label="Programa 4"><input class="quick-miles" type="number" min="0" value="0" aria-label="Milhas 4"><select class="quick-model" aria-label="Tipo 4"><option value="fixed">Tabela fixa</option><option value="dynamic">Dinamica</option><option value="promo">Promocao</option><option value="partner">Parceira</option></select><input class="quick-fees" type="number" min="0" step="0.01" value="0" aria-label="Taxas 4"></div>
+            <div class="quick-quote-row"><input class="quick-program" value="Iberia Plus" aria-label="Programa 5"><input class="quick-miles" type="number" min="0" value="0" aria-label="Milhas 5"><select class="quick-model" aria-label="Tipo 5"><option value="fixed">Tabela fixa</option><option value="dynamic">Dinamica</option><option value="promo">Promocao</option><option value="partner">Parceira</option></select><input class="quick-fees" type="number" min="0" step="0.01" value="0" aria-label="Taxas 5"></div>
+          </div>
+          <button class="primary" type="submit">Comparar agora</button>
+          <button class="text-button" id="quick-use-meta" type="button">Pesquisar dinheiro</button>
+        </form>
+        <aside id="quick-result" class="quick-result empty"><div><span>Q</span><h3>Resultado direto</h3><p>O app ordena as cotacoes por valor por milha e mostra se estao acima ou abaixo da estimativa.</p></div></aside>
+      </div>
+      <div id="award-table-panel" class="award-table-panel" aria-live="polite"></div>
+      <div class="daily-panels">
+        <article class="hidden" aria-hidden="true"><div class="panel-title"><p class="eyebrow">SALDOS INTERNOS</p><button class="text-button" id="refresh-wallet" type="button">Atualizar</button></div><div class="profile-wallet"><label>Usuario local<select id="active-profile"></select></label><button class="text-button" id="quick-add-profile" type="button">Adicionar usuario</button><form id="profile-form"><input name="name" placeholder="Nome"><input name="username" placeholder="Usuario"><input name="email" type="email" placeholder="Email"><input name="password" type="password" placeholder="Senha"><button class="text-button" type="submit">Criar usuario</button></form><form id="profile-login-form"><input name="identifier" placeholder="Usuario ou email"><input name="password" type="password" placeholder="Senha"><button class="text-button" type="submit">Entrar</button></form></div><div class="wallet-tools"><button class="text-button" id="rename-profile" type="button">Renomear perfil</button><button class="text-button danger" id="delete-profile" type="button">Excluir perfil</button></div><form id="wallet-form" class="mini-form wallet-form-expanded"><input name="profile" id="wallet-profile" type="hidden" value="Principal"><select name="account_type" aria-label="Tipo de saldo"><option value="program">Programa aereo</option><option value="bank">Banco/cartao</option><option value="flexible">Pontos flexiveis</option><option value="hotel">Hotel</option><option value="card">Cartao</option></select><input name="program" placeholder="Programa ou banco" required><input name="miles" type="number" min="0" placeholder="Pontos/milhas" required><input name="expires_on" type="date"><input name="cost_cpm" type="number" min="0" step="0.01" placeholder="Custo cpm"><button class="primary" type="submit">Salvar saldo</button></form><div id="wallet-summary" class="wallet-summary"></div><div class="wallet-tools"><button class="text-button" id="export-backup" type="button">Exportar backup</button><button class="text-button" id="import-backup" type="button">Importar backup</button><a class="text-button" href="/api/wallet.csv">Exportar CSV</a><input id="backup-file" class="hidden" type="file" accept="application/json"></div><div id="wallet-list" class="mini-list"></div></article>
+        <article><div class="panel-title"><p class="eyebrow">HISTORICO</p><button class="text-button" id="refresh-history" type="button">Atualizar</button></div><form id="history-filter-form" class="history-filter"><input name="route" placeholder="Rota"><input name="program" placeholder="Programa"><input name="date_from" type="date" aria-label="Data inicial"><input name="date_to" type="date" aria-label="Data final"><button class="text-button" type="submit">Filtrar</button><a class="text-button" href="/api/daily/history.csv">CSV</a></form><div id="daily-history-list" class="mini-list"></div></article>
+        <article><div class="panel-title"><p class="eyebrow">ALERTAS</p><button class="text-button" id="refresh-alerts" type="button">Atualizar</button></div><form id="alert-settings-form" class="alert-settings-form"><label>Milhas vencendo em ate<input name="wallet_days" type="number" min="1" max="365" value="60"></label><label>Promocoes em ate<input name="promotion_days" type="number" min="1" max="60" value="3"></label><label class="check-label"><input name="enabled" type="checkbox" checked> Ativar alertas</label><button class="text-button" type="submit">Salvar alertas</button></form><div id="daily-alert-list" class="mini-list"></div></article>
+      </div>
+    </section>
+
+    <section class="search-panel" id="buscar">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-kind="flight" role="tab">Voos</button>
+        <button class="tab" data-kind="hotel" role="tab">Hospedagens</button>
+        <span class="integration-status" id="serpapi-status">Verificando SerpApi...</span>
+      </div>
+      <p class="search-helper">Use “Voos” para comparar tarifas e “Hospedagens” para buscar hotéis; os campos mudam conforme a aba.</p>
+      <form id="search-form">
+        <label class="flight-only"><span>Origem</span><input id="origin" placeholder="GRU" autocomplete="off"></label>
+        <button type="button" class="swap flight-only" aria-label="Inverter origem e destino">&#8644;</button>
+        <label><span>Destino</span><input id="destination" placeholder="Recife, REC" autocomplete="off"></label>
+        <label><span>Data</span><input id="travel-date" type="date"></label>
+        <label><span>Volta</span><input id="return-date" type="date"></label>
+        <label class="flight-only"><span>Adultos</span><select id="travelers"><option value="1">1 adulto</option><option value="2">2 adultos</option><option value="3">3 adultos</option><option value="4">4 adultos</option><option value="5">5 adultos</option><option value="6">6 adultos</option><option value="7">7 adultos</option><option value="8">8 adultos</option><option value="9">9 adultos</option></select></label>
+        <label class="flight-only"><span>Cabine</span><select id="travel-class"><option value="economy">Economica</option><option value="premium_economy">Premium economy</option><option value="business">Executiva</option><option value="first">Primeira classe</option></select></label>
+        <label class="flight-only"><span>Conexoes</span><select id="flight-stops"><option value="any">Qualquer</option><option value="nonstop">Somente direto</option></select></label>
+        <button class="primary" type="submit">Comparar ofertas</button>
+      </form>
+    </section>
+
+    <section id="glossario" class="section-block guide-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">GUIA COMPLETO</p><h2>Termos, siglas, busca e geracao de valor</h2></div>
+        <p class="section-note">Leia a sigla, entenda a conta e aplique no motor antes de transferir ou emitir.</p>
+      </div>
+      <div class="guide-layout">
+        <article class="guide-panel seats-panel">
+          <div class="guide-title"><span>1</span><div><p class="eyebrow">SEATS.AERO</p><h3>Como pesquisar award</h3></div></div>
+          <ol class="guide-steps">
+            <li>Escolha programa, origem, destino, cabine e faixa de datas.</li>
+            <li>Use codigos amplos quando a cidade for flexivel, como EUR, SAM, AAH ou UAH.</li>
+            <li>Filtre voo direto, companhia, cabine e numero minimo de assentos.</li>
+            <li>Abra o programa emissor e confirme milhas, taxas, disponibilidade e regra antes de transferir.</li>
+          </ol>
+        </article>
+        <article class="guide-panel">
+          <div class="guide-title"><span>2</span><div><p class="eyebrow">SIGLAS</p><h3>Mapa essencial</h3></div></div>
+          <div class="term-grid compact">
+            <div><strong>CPM</strong><p>Centavos por milha: quanto valor cada milha entrega.</p></div>
+            <div><strong>YQ</strong><p>Sobretaxa de combustivel que pode encarecer o resgate.</p></div>
+            <div><strong>Y / W / J / F</strong><p>Economica, premium economy, executiva e primeira classe.</p></div>
+            <div><strong>OW / SA / ST</strong><p>Oneworld, Star Alliance e SkyTeam, as grandes aliancas.</p></div>
+            <div><strong>IATA / ICAO</strong><p>Codigos curtos de aeroportos e companhias, como GRU ou SBGR.</p></div>
+            <div><strong>Award</strong><p>Assento ou diaria que pode ser reservado com pontos.</p></div>
+            <div><strong>Avios</strong><p>Moeda usada por programas como British Airways, Iberia, Qatar e Finnair.</p></div>
+            <div><strong>Milheiro</strong><p>Bloco de 1.000 milhas usado para comparar compra, transferencia e resgate.</p></div>
+          </div>
+        </article>
+      </div>
+      <div class="value-guide">
+        <article><strong>1. Acumular</strong><p>Concentre gastos onde ha transferencia util, bonus realista e validade que voce consegue usar.</p></article>
+        <article><strong>2. Pesquisar</strong><p>Compare dinheiro, tabela do programa, Seats.aero e programas parceiros antes de mover pontos.</p></article>
+        <article><strong>3. Medir valor</strong><p>Use CPM: quanto maior o valor por milha frente ao seu custo, melhor o resgate.</p></article>
+        <article><strong>4. Proteger saldo</strong><p>Evite transferencia especulativa, acompanhe vencimento e mantenha saldo por programa atualizado.</p></article>
+      </div>
+      <div class="complete-guide-grid">
+        <article>
+          <span>CONTA BASE</span>
+          <h3>Como calcular CPM</h3>
+          <p>CPM = (preco em dinheiro - taxas do resgate) x 100 / milhas exigidas. Exemplo: R$ 1.500 - R$ 50 usando 25.000 milhas gera 5,80 centavos por milha.</p>
+        </article>
+        <article>
+          <span>REGUA PRATICA</span>
+          <h3>Como ler o resultado</h3>
+          <p>Abaixo de 1,5 cpm costuma ser fraco. Entre 1,5 e 2,0 cpm exige cuidado. Acima de 2,0 cpm pode ser bom em voo nacional. Acima de 4,0 cpm tende a ser forte em executiva.</p>
+        </article>
+        <article>
+          <span>TRANSFERENCIA</span>
+          <h3>Quando transferir</h3>
+          <p>Transfira somente depois de encontrar disponibilidade, conferir taxas, saber validade das milhas e calcular se o bonus cobre a falta de saldo sem prender pontos.</p>
+        </article>
+        <article>
+          <span>SALDO</span>
+          <h3>Como usar a carteira</h3>
+          <p>Cadastre cada programa separado. O motor usa saldo, custo medio e vencimento para decidir se vale emitir, transferir, esperar ou pagar em dinheiro.</p>
+        </article>
+        <article>
+          <span>PROGRAMAS</span>
+          <h3>Onde gerar valor</h3>
+          <p>Smiles, LATAM Pass e Azul ajudam em Brasil quando a cotacao real esta baixa. Avios pode ser forte em trechos curtos e Oneworld. Programas internacionais entram como pesquisa, nao como certeza.</p>
+        </article>
+        <article>
+          <span>RISCO</span>
+          <h3>O que sempre confirmar</h3>
+          <p>Disponibilidade para todos os passageiros, taxa YQ, regra de cancelamento, bagagem, prazo do bonus, validade, limite da campanha e se a emissao e direta ou por parceira.</p>
+        </article>
+      </div>
+      <div class="term-map">
+        <article><strong>Milheiro</strong><p>Lote de 1.000 milhas. Serve para comparar custo e valor.</p></article>
+        <article><strong>Stopover</strong><p>Parada longa em uma cidade intermediaria na mesma emissao.</p></article>
+        <article><strong>Open jaw</strong><p>Chegar por uma cidade e voltar por outra.</p></article>
+        <article><strong>Transferencia especulativa</strong><p>Mover pontos sem emissao encontrada. O app alerta contra isso.</p></article>
+        <article><strong>Sweet spot</strong><p>Uso em que a tabela cobra poucas milhas para uma rota ou cabine especifica.</p></article>
+        <article><strong>Parceira</strong><p>Companhia emitida por outro programa, como LATAM via programa Oneworld.</p></article>
+        <article><strong>Disponibilidade</strong><p>Quantidade real de lugares award liberados para emissao.</p></article>
+        <article><strong>No-show</strong><p>Nao embarcar; pode gerar perda de trecho ou regras piores de reembolso.</p></article>
+      </div>
+      <div class="seats-codes">
+        <div><span>AAH</span><p>Hubs American</p></div>
+        <div><span>UAH</span><p>Hubs United</p></div>
+        <div><span>EUR</span><p>Europa ampla</p></div>
+        <div><span>SAM</span><p>America do Sul</p></div>
+        <div><span>ASA</span><p>Asia ampla</p></div>
+        <div><span>CAR</span><p>Caribe amplo</p></div>
+      </div>
+      <p class="disclaimer">Seats.aero ajuda a descobrir disponibilidade. A confirmacao final sempre fica no programa que vai emitir o bilhete.</p>
+    </section>
+
+    <section id="metabuscadores" class="section-block meta-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">PESQUISA ASSISTIDA</p><h2>Pesquise e envie para o motor</h2></div>
+        <p class="section-note">Use Google Voos e ITA Matrix para dinheiro; para award, use Seats.aero, programas diretos e conectores progressivos.</p>
+      </div>
+      <form id="meta-form" class="meta-form">
+        <label>Pesquisa<select name="kind" id="meta-kind"><option value="flight">Voos em dinheiro</option><option value="award">Disponibilidade award</option><option value="hotel">Hospedagens</option></select></label>
+        <label id="meta-origin-label">Origem<input name="origin" placeholder="GRU ou Sao Paulo" value="GRU"></label>
+        <label>Destino<input name="destination" placeholder="REC ou Recife" value="REC" required></label>
+        <label>Ida / check-in<input name="departure_date" id="meta-departure" type="date" required></label>
+        <label>Volta / check-out<input name="return_date" id="meta-return" type="date"></label>
+        <label>Viajantes<input name="travelers" type="number" min="1" max="9" value="1"></label>
+        <label class="checkbox-line"><input name="include_airlines" type="checkbox" value="1"> Incluir companhias aereas catalogadas</label>
+        <button class="primary" type="submit">Preparar busca</button>
+      </form>
+      <div id="meta-results" class="meta-results hidden" aria-live="polite"></div>
+      <div class="seats-preset-panel">
+        <div class="panel-title"><p class="eyebrow">PRESETS SEATS.AERO</p><button class="text-button" id="refresh-seats-presets" type="button">Atualizar presets</button></div>
+        <div id="seats-preset-grid" class="seats-preset-grid"></div>
+      </div>
+      <p class="disclaimer">Os links abrem servicos externos. O app marca cada fonte como link preenchido, bot assistido ou conector progressivo; resultados sem leitura confiavel exigem confirmacao manual.</p>
+    </section>
+
+    <section id="geracao-valor" class="section-block value-program-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">GERACAO DE VALOR</p><h2>Como gerar valor em cada programa</h2></div>
+        <p class="section-note">Fonte local: geracao de valor em todos os programas.odt. Use como mapa de pesquisa antes de transferir pontos.</p>
+      </div>
+      <form id="value-program-form" class="value-program-form">
+        <label>Programa ou parceiro<input id="value-program-query" placeholder="Ex.: TAP, Smiles, Avios, LifeMiles"></label>
+        <label>Tipo<select id="value-program-filter"><option value="">Todos</option><option value="flight">Voos e parceiras</option><option value="transfer">Transferencias</option><option value="hotel">Hoteis</option><option value="extra">Extras e compras</option></select></label>
+        <button class="primary" type="submit">Filtrar</button>
+      </form>
+      <div id="value-program-grid" class="value-program-grid"></div>
+    </section>
+
+    <section id="decisao" class="section-block decision-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">MOTOR DE DECISAO</p><h2>Vale a pena usar milhas?</h2></div>
+        <p class="section-note">Preencha os valores que voce encontrou. Nenhuma API e necessaria.</p>
+      </div>
+      <div class="decision-layout">
+        <form id="decision-form" class="decision-form">
+          <input name="card_name" type="hidden">
+          <input name="card_net_cost" type="hidden" value="0">
+          <input name="card_benefit_value" type="hidden" value="0">
+          <input name="card_minimum_spend" type="hidden" value="0">
+          <input name="card_period_points" type="hidden" value="0">
+          <label>Tipo de resgate<select name="category"><option value="domestic">Voo nacional</option><option value="international">Internacional economica</option><option value="business">Executiva ou primeira classe</option><option value="hotel">Hospedagem</option></select></label>
+          <label>Programa / tabela<select name="decision_program" id="decision-program"><option value="">Estimativa geral</option></select></label>
+          <label>Tipo da tabela<select name="decision_pricing_model" id="decision-pricing-model"><option value="dynamic">Dinamica</option><option value="fixed">Fixa / referencia</option></select></label>
+          <label>Preco em dinheiro (R$)<input name="cash_price" type="number" min="0.01" step="0.01" value="1500" required></label>
+          <label>Milhas exigidas<input name="miles_required" type="number" min="1" step="1" value="25000" required></label>
+          <label>Taxas da emissao (R$)<input name="taxes" type="number" min="0" step="0.01" value="50"></label>
+          <label>Seu saldo no programa<input name="current_balance" type="number" min="0" step="1" value="30000"></label>
+          <label>Custo por milha (centavos)<input name="acquisition_cost_cpm" type="number" min="0" step="0.01" value="1.80"></label>
+          <label>Pontos que pode transferir<input name="transferable_points" type="number" min="0" step="1" value="0"></label>
+          <label>Bonus da transferencia (%)<input name="transfer_bonus_percent" type="number" min="0" step="1" value="0"></label>
+          <label>Dias ate as milhas vencerem<input name="expires_in_days" type="number" min="0" step="1" value="365"></label>
+          <label>Milhas na opcao mista<input name="mixed_miles_required" type="number" min="0" step="1" value="0"></label>
+          <label>Dinheiro na opcao mista (R$)<input name="mixed_cash_amount" type="number" min="0" step="0.01" value="0"></label>
+          <label>Regiao da emissao<select name="route_region"><option value="brazil">Brasil</option><option value="south_america">America do Sul</option><option value="north_america">America do Norte</option><option value="europe">Europa</option><option value="other">Outras</option></select></label>
+          <label>Cabine da estimativa<select name="cabin"><option value="economy">Economica</option><option value="premium_economy">Premium economy</option><option value="business">Executiva</option><option value="first">Primeira classe</option></select></label>
+          <label>Valor do milheiro para estimar (R$)<input name="mile_value_per_thousand" type="number" min="0.01" step="0.01" placeholder="auto"></label>
+          <div class="booking-panel" id="booking-panel">
+            <div class="booking-title"><span>BOOKING NO PROGRAMA</span><strong>Abra a emissao com dados preenchidos</strong></div>
+            <div class="booking-fields">
+              <label>Origem<input id="booking-origin" placeholder="GRU ou Sao Paulo"></label>
+              <label>Destino<input id="booking-destination" placeholder="REC ou Recife"></label>
+              <label>Ida<input id="booking-date" type="date"></label>
+              <label>Passageiros<input id="booking-travelers" type="number" min="1" max="9" value="1"></label>
+            </div>
+            <div class="booking-actions" id="booking-actions"></div>
+            <p id="booking-summary">Escolha um programa para montar o link de emissao.</p>
+          </div>
+          <div class="cpm-panel" id="cpm-panel">
+            <span>CALCULO DE CPM</span>
+            <strong id="cpm-value">Informe preco e milhas</strong>
+            <p id="cpm-formula">Formula: (preco em dinheiro - taxas) x 100 / milhas exigidas.</p>
+            <div class="cpm-scale"><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="miles-estimate-panel" id="miles-estimate-panel">
+            <span>ESTIMATIVA AUTOMATICA</span>
+            <strong id="miles-estimate-value">Informe o preco em dinheiro</strong>
+            <p>Use como referencia quando a tabela fixa ou dinamica ainda nao foi consultada no programa.</p>
+            <button class="text-button" id="apply-mile-estimate" type="button">Usar estimativa nas milhas exigidas</button>
+          </div>
+          <div class="program-catalog-panel" id="program-catalog-panel">
+            <span>CATALOGO ACOPLADO</span>
+            <strong>Escolha um programa</strong>
+            <p>A tabela do programa preenche milhas, saldo salvo e custo medio quando houver dados na carteira.</p>
+            <button class="text-button" id="apply-program-catalog" type="button">Aplicar tabela do programa</button>
+          </div>
+          <div class="partner-panel" id="partner-panel">
+            <span>PARCERIAS AEREAS</span>
+            <strong>Escolha um programa</strong>
+            <p>As companhias parceiras aparecem aqui para orientar a busca award.</p>
+            <div id="partner-list" class="partner-list"></div>
+          </div>
+          <button class="primary decision-submit" type="submit">Analisar melhor decisao</button>
+        </form>
+        <article id="decision-result" class="decision-result empty">
+          <div class="decision-empty">
+            <span>?</span>
+            <h3>Sua analise aparece aqui</h3>
+            <p>O calculo considera valor por milha, custo real, saldo, bonus e vencimento.</p>
+          </div>
+        </article>
+      </div>
+      <p class="disclaimer">As referencias sao criterios de comparacao configuraveis, nao promessa de disponibilidade ou ganho. Considere tambem cancelamento, flexibilidade e regras tarifarias.</p>
+    </section>
+
+    <section id="compras" class="section-block shopping-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">COMPRAS COM MILHAS</p><h2>Produto, voucher ou dinheiro?</h2></div>
+        <p class="section-note">Use o valor final do checkout. Frete, coparticipacao e cupom mudam a conta.</p>
+      </div>
+      <div class="shopping-layout">
+        <form id="shopping-form" class="shopping-form">
+          <label>Valor em dinheiro (R$)<input name="cash_value" type="number" min="0.01" step="0.01" value="600" required></label>
+          <label>Milhas exigidas<input name="miles_required" type="number" min="1" step="1" value="45000" required></label>
+          <label>Dinheiro junto (R$)<input name="cash_copay" type="number" min="0" step="0.01" value="0"></label>
+          <label>Frete ou taxa (R$)<input name="shipping_cost" type="number" min="0" step="0.01" value="0"></label>
+          <label>Custo por milha (centavos)<input name="acquisition_cost_cpm" type="number" min="0" step="0.01" value="1.40"></label>
+          <label>Minimo aceitavel (centavos)<input name="minimum_value_cpm" type="number" min="0" step="0.01" value="1.20"></label>
+          <button class="primary shopping-submit" type="submit">Analisar compra</button>
+        </form>
+        <article id="shopping-result" class="shopping-result empty">
+          <div><span>C</span><h3>Comparacao da compra</h3><p>A analise mostra valor por milha, custo efetivo e alertas do resgate.</p></div>
+        </article>
+      </div>
+      <div class="rule-audit">
+        <div><p class="eyebrow">REGRAS PUBLICAS</p><h3>Validado em 23/06/2026</h3></div>
+        <ul>
+          <li>Compra de milhas, pontos e shopping usam validade, limite e preco dinamicos.</li>
+          <li>Beneficios de hotel como quinta noite gratis entram apenas como condicionais.</li>
+          <li>Tabelas, vouchers e exemplos dos materiais ficam como pistas de pesquisa.</li>
+        </ul>
+      </div>
+      <p class="disclaimer">Compras com milhas costumam mudar por produto, parceiro, cupom e prazo. O aplicativo nao assume tabela fixa: ele calcula a cotacao que voce informou.</p>
+    </section>
+
+    <section id="cartoes" class="section-block cards-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">CARTOES E CPM</p><h2>Custo automatico de pontos</h2></div>
+        <p class="section-note">Escolha um cartao do catalogo, informe gasto e use beneficios oficiais para enviar o CPM calculado para a carteira ou motor.</p>
+      </div>
+      <div class="cards-layout">
+        <form id="card-cpm-form" class="card-cpm-form">
+          <label>Cartao da Financas<select id="finance-card-cpm-select" name="finance_card_id"><option value="">Selecionar cartao financeiro</option></select></label>
+          <label>Cartao<select id="card-select" name="card_id" required></select></label>
+          <label>Gasto mensal (R$)<input name="monthly_spend" type="number" min="0" step="0.01" value="10000" required></label>
+          <label>Periodo<input name="months" type="number" min="1" max="60" value="12"></label>
+          <label>Cotacao moeda<input name="dollar_rate" type="number" min="0.01" step="0.01" value="5.50"></label>
+          <label>Pontos por unidade<input name="earning_rate" type="number" min="0" step="0.01" placeholder="auto"></label>
+          <label>Unidade<select name="earning_unit"><option value="">Auto</option><option value="USD">Por USD</option><option value="EUR">Por EUR</option><option value="BRL">Por R$</option></select></label>
+          <label>Anuidade (R$)<input name="annual_fee" type="number" min="0" step="0.01" placeholder="auto"></label>
+          <label>Gasto minimo desconto<input name="minimum_spend" type="number" min="0" step="0.01" placeholder="auto"></label>
+          <label>Desconto anuidade (%)<input name="annual_fee_discount_percent" type="number" min="0" max="100" step="1" placeholder="auto"></label>
+          <label>Meses com desconto<input name="discount_months" type="number" min="0" max="60" step="1" placeholder="auto"></label>
+          <label>Beneficio extra (R$)<input name="benefit_value" type="number" min="0" step="0.01" value="0"></label>
+          <label>Bonus transferencia (%)<input name="transfer_bonus_percent" type="number" min="0" max="500" step="1" value="0"></label>
+          <label>Valor milheiro (R$)<input name="mile_value_per_thousand" type="number" min="0" step="0.01" value="20"></label>
+          <label class="check-label card-benefit-toggle"><input name="use_catalog_benefits" type="checkbox" checked> Usar beneficios automaticos</label>
+          <button class="primary" type="submit">Calcular CPM</button>
+        </form>
+        <article id="card-cpm-result" class="card-cpm-result empty">
+          <div><span>CPM</span><h3>Escolha um cartao</h3><p>O resultado mostra pontos anuais, custo liquido, CPM e sugestao para carteira.</p></div>
+        </article>
+      </div>
+      <form id="card-catalog-form" class="card-catalog-form">
+        <label>Programa<select id="card-program-filter" name="program"><option value="">Todos</option></select></label>
+        <label>Cartao, banco ou bandeira<input id="card-query" name="query" placeholder="LATAM, Azul, Livelo, Santander..."></label>
+        <button class="text-button" type="submit">Filtrar cartoes</button>
+      </form>
+      <div class="card-db-panel">
+        <div><p class="eyebrow">BASE LOCAL</p><strong id="card-db-status">Carregando base de cartoes...</strong><span id="card-db-path"></span></div>
+        <button class="text-button" id="reset-card-database" type="button">Recriar base</button>
+      </div>
+      <div class="cards-grid" id="card-catalog-results"></div>
+      <p class="disclaimer">A base usa fontes oficiais por programa/cartao quando mapeadas. Use a anuidade, isencao, beneficios e pontuacao real do seu contrato antes de decidir acumular ou transferir.</p>
+    </section>
+
+    <section id="catalogos" class="section-block catalog-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">BASE GLOBAL</p><h2>Catalogo acoplado ao motor</h2></div>
+        <p class="section-note">Programas, companhias, ferramentas e tabelas podem alimentar a decisao em um clique.</p>
+      </div>
+      <form id="catalog-form" class="catalog-form">
+        <label>Catalogo<select id="catalog-type"><option value="programs">Programas de fidelidade</option><option value="airlines">Companhias aereas</option><option value="search-tools">Metabuscadores e ferramentas</option></select></label>
+        <label>Categoria<select id="catalog-category"><option value="">Todas</option><option value="airline">Companhias aereas</option><option value="hotel">Redes hoteleiras</option><option value="flexible">Pontos flexiveis</option></select></label>
+        <label>Nome, empresa ou pais<input id="catalog-query" placeholder="Ex.: Aeroplan, Hilton, BR"></label>
+        <button class="primary" type="submit">Pesquisar catalogo</button>
+      </form>
+      <div class="catalog-count" id="catalog-count"></div>
+      <div class="catalog-grid" id="catalog-results"></div>
+      <div class="route-program-panel">
+        <div class="panel-title"><p class="eyebrow">BUSCA POR TRECHO</p><span>Encontre programas pertinentes antes de cotar award.</span></div>
+        <form id="route-program-form" class="route-program-form">
+          <label>Trecho, companhia ou programa<input name="query" placeholder="GRU REC, Europa, TAP, Oneworld"></label>
+          <label>Regiao<select name="route_region"><option value="brazil">Brasil</option><option value="south_america">America do Sul</option><option value="north_america">America do Norte</option><option value="europe">Europa</option><option value="other">Outras</option></select></label>
+          <label>Cabine<select name="cabin"><option value="economy">Economica</option><option value="premium_economy">Premium economy</option><option value="business">Executiva</option><option value="first">Primeira classe</option></select></label>
+          <button class="primary" type="submit">Buscar programas</button>
+        </form>
+        <div class="route-program-results" id="route-program-results"></div>
+      </div>
+      <div class="route-airline-panel">
+        <div class="panel-title"><p class="eyebrow">COMPANHIAS DA ROTA</p><span>Lista priorizada para o trecho desejado.</span></div>
+        <form id="route-airline-form" class="route-airline-form">
+          <label>Origem<input name="origin" placeholder="GRU"></label>
+          <label>Destino<input name="destination" placeholder="LIS"></label>
+          <label>Limite<select name="limit"><option value="6">6 companhias</option><option value="8">8 companhias</option><option value="12" selected>12 companhias</option></select></label>
+          <button class="primary" type="submit">Mostrar companhias</button>
+        </form>
+        <div class="route-airline-results" id="route-airline-results"></div>
+      </div>
+      <div class="company-table-panel">
+        <div class="panel-title"><p class="eyebrow">TABELAS POR COMPANHIA</p><span>Use estas faixas como sanidade antes da cotacao final.</span></div>
+        <div class="company-table-grid" id="company-table-grid"></div>
+      </div>
+      <p class="disclaimer">Companhias incluem registros ativos e historicos do OpenFlights. Programas sao associados apenas quando o vinculo esta mapeado; ausencia de associacao nao significa que a companhia nao possua programa.</p>
+    </section>
+
+    <section id="mapa" class="section-block airport-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">85 MIL AEROPORTOS</p><h2>Mapa de codigos e cidades</h2></div>
+        <p class="section-note">Pesquise por IATA, ICAO, aeroporto, cidade ou codigo de pais.</p>
+      </div>
+      <form id="airport-form" class="airport-form">
+        <label>Codigo, cidade ou aeroporto<input id="airport-query" placeholder="GRU, SBGR, Lisboa..."></label>
+        <label>Pais (ISO)<input id="airport-country" maxlength="2" placeholder="BR"></label>
+        <button class="primary" type="submit">Localizar aeroportos</button>
+        <button class="text-button" id="airport-reset" type="button">Mostrar grandes aeroportos</button>
+      </form>
+      <div class="airport-layout">
+        <div id="airport-map"><div class="map-loading">Carregando mapa mundial...</div></div>
+        <aside id="airport-list" class="airport-list"></aside>
+      </div>
+      <p class="disclaimer" id="airport-status">Fonte: OurAirports. A base local pode ser atualizada com <code>python sync_airports.py</code>.</p>
+    </section>
+
+    <section id="hoteis" class="section-block hotel-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">HOSPEDAGEM INTELIGENTE</p><h2>Dinheiro, cashback ou pontos?</h2></div>
+        <p class="section-note">Compare o custo efetivo, nao apenas o valor exibido da diaria.</p>
+      </div>
+      <div class="hotel-selector">
+        <form id="hotel-selector-form" class="hotel-selector-form">
+          <label>Destino ou hotel<input name="destination" placeholder="Paris, Orlando, Park Hyatt..."></label>
+          <label>Check-in<input name="checkin" type="date"></label>
+          <label>Check-out<input name="checkout" type="date"></label>
+          <label>Regiao<select name="region"><option value="global">Global</option><option value="brazil">Brasil</option><option value="latin_america">America Latina</option><option value="north_america">America do Norte</option><option value="europe">Europa</option><option value="asia">Asia</option><option value="middle_east">Oriente Medio</option><option value="africa">Africa</option></select></label>
+          <label>Objetivo<select name="goal"><option value="">Todos</option><option value="points">Melhor uso de pontos</option><option value="status">Beneficios de status</option><option value="luxury">Luxo</option><option value="budget">Economia</option><option value="family">Familia</option><option value="resort">Resort</option><option value="business">Negocios</option><option value="extended_stay">Longa permanencia</option></select></label>
+          <label>Modelo<select name="point_model"><option value="">Todos</option><option value="category_award">Tabela/categoria</option><option value="fixed_cash_credit">Credito fixo</option><option value="dynamic_award">Dinamico</option><option value="cashback_credit">Credito/cashback</option><option value="benefit_club">Clube de beneficios</option></select></label>
+          <button class="primary" type="submit">Pesquisar hoteis</button>
+          <a class="text-button" id="open-google-hotels" href="https://www.google.com/travel/hotels" target="_blank" rel="noopener noreferrer">Google Hoteis</a>
+          <a class="text-button" id="open-rooms-aero" href="https://rooms.aero/" target="_blank" rel="noopener noreferrer">Rooms.aero</a>
+        </form>
+        <div id="selected-hotel-context" class="selected-hotel-context">Nenhum hotel ou programa selecionado.</div>
+        <div id="hotel-selector-results" class="hotel-selector-results"></div>
+      </div>
+      <div class="hotel-layout">
+        <form id="hotel-form" class="hotel-form">
+          <label>Total em dinheiro (R$)<input name="cash_total" type="number" min="0.01" step="0.01" value="5000" required></label>
+          <label>Taxas da tarifa paga (R$)<input name="cash_taxes_fees" type="number" min="0" step="0.01" value="0"></label>
+          <label>Taxa de resort/servico (R$)<input name="resort_fee_total" type="number" min="0" step="0.01" value="0"></label>
+          <label>Numero de noites<input name="nights" type="number" min="1" value="5" required></label>
+          <label>Pontos por noite<input name="points_per_night" type="number" min="1" value="20000" required></label>
+          <label>Custo por ponto (centavos)<input name="point_cost_cpm" type="number" min="0" step="0.01" value="2"></label>
+          <label>Taxas no resgate (R$)<input name="taxes_on_points" type="number" min="0" step="0.01" value="0"></label>
+          <label>Cashback no pagamento (%)<input name="cashback_percent" type="number" min="0" max="100" step="0.01" value="10"></label>
+          <label>Pontos gerados pagando<input name="cash_points_earned" type="number" min="0" value="0"></label>
+          <label>Valor do ponto gerado (centavos)<input name="earned_point_value_cpm" type="number" min="0" step="0.01" value="0"></label>
+          <label>Tarifa alternativa comparavel (R$)<input name="alternative_cash_total" type="number" min="0" step="0.01" value="0"></label>
+          <label>Taxas da alternativa (R$)<input name="alternative_cash_taxes_fees" type="number" min="0" step="0.01" value="0"></label>
+          <label>Valor real dos beneficios (R$)<input name="status_benefit_value" type="number" min="0" step="0.01" value="0"></label>
+          <label>Cafe/beneficio diario (R$)<input name="breakfast_value" type="number" min="0" step="0.01" value="0"></label>
+          <label>Upgrade/outros beneficios (R$)<input name="upgrade_value" type="number" min="0" step="0.01" value="0"></label>
+          <label>Checkout/flexibilidade (R$)<input name="late_checkout_value" type="number" min="0" step="0.01" value="0"></label>
+          <label>Risco de cancelamento (R$)<input name="cancellation_risk_value" type="number" min="0" step="0.01" value="0"></label>
+          <label>Canal da reserva<select name="booking_channel"><option value="direct">Direto com a rede/hotel</option><option value="third_party">Site ou agencia terceira</option></select></label>
+          <label class="check-label"><input name="fifth_night_free" type="checkbox"> Programa oferece quinta noite gratis</label>
+          <label class="check-label"><input name="non_refundable" type="checkbox"> Tarifa nao reembolsavel</label>
+          <label class="check-label"><input name="alternative_refundable" type="checkbox" checked> Alternativa reembolsavel</label>
+          <label class="check-label"><input name="points_refundable" type="checkbox" checked> Resgate com pontos cancelavel</label>
+          <button class="primary" type="submit">Comparar hospedagem</button>
+        </form>
+        <article id="hotel-result" class="hotel-result empty"><div><span>H</span><h3>Analise completa da estadia</h3><p>Inclui cashback, retorno em pontos, status e noites gratuitas.</p></div></article>
+      </div>
+      <div class="network-heading"><div><p class="eyebrow">REDES E BENEFICIOS</p><h2>Qual rede combina com a viagem?</h2></div><p>Beneficios sao exibidos com suas condicoes, sem atribuir valor automatico.</p></div>
+      <form id="hotel-network-form" class="hotel-network-form">
+        <label>Regiao<select name="region"><option value="global">Global</option><option value="brazil">Brasil</option><option value="latin_america">America Latina</option><option value="north_america">America do Norte</option><option value="europe">Europa</option><option value="asia">Asia</option><option value="middle_east">Oriente Medio</option><option value="africa">Africa</option></select></label>
+        <label>Objetivo<select name="goal"><option value="footprint">Maior presenca</option><option value="points">Melhor uso de pontos</option><option value="status">Beneficios de status</option><option value="luxury">Luxo</option><option value="budget">Economia</option><option value="family">Familia</option><option value="resort">Resort</option><option value="business">Negocios</option><option value="extended_stay">Longa permanencia</option><option value="experiences">Experiencias</option></select></label>
+        <label>Modelo<select name="point_model"><option value="">Todos</option><option value="category_award">Tabela/categoria</option><option value="fixed_cash_credit">Credito fixo</option><option value="dynamic_award">Dinamico</option><option value="cashback_credit">Credito/cashback</option><option value="benefit_club">Clube de beneficios</option></select></label>
+        <label>Noites<input name="nights" type="number" min="1" value="5"></label>
+        <label>Canal<select name="booking_channel"><option value="direct">Reserva direta</option><option value="third_party">Site/agencia terceira</option></select></label>
+        <label>Buscar rede<input name="query" placeholder="Hilton, Accor, resort..."></label>
+        <button class="primary" type="submit">Recomendar redes</button>
+        <button class="text-button" id="show-hotel-networks" type="button">Ver catalogo</button>
+      </form>
+      <div id="hotel-network-results" class="hotel-network-results"></div>
+      <p class="disclaimer">Cafe da manha, upgrades, lounge, late checkout e noites gratuitas dependem de status, marca, propriedade, tarifa, cartao e disponibilidade. Confirme no regulamento atual.</p>
+    </section>
+
+    <section id="carteira" class="section-block hidden" aria-hidden="true">
+      <div class="section-heading">
+        <div><p class="eyebrow">CARTEIRA REAL</p><h2>Saldos por programa</h2></div>
+        <button class="text-button" id="toggle-activity">Ver movimentacoes</button>
+      </div>
+      <div class="wallet-profile-note"><strong>Usuarios locais</strong><p>Use usuario, email e senha para separar dados de voce, familiares ou socios. Tudo fica local neste MilhaCerta.</p></div>
+      <div class="balance-grid">
+        {% for balance in balances %}
+        <article class="balance-card" style="--program-color: {{ balance.color }}">
+          <div class="program-logo">{{ balance.program[0] }}</div>
+          <div><p>{{ balance.program }}</p><strong>{{ "{:,.0f}".format(balance.miles).replace(",", ".") }}</strong><span>milhas</span></div>
+          <small>Expiram em {{ balance.expires }}</small>
+        </article>
+        {% endfor %}
+        {% if not balances %}
+        <div class="empty-wallet"><strong>Carteira vazia</strong><p>Os saldos nao sao estimados nem buscados automaticamente. Informe dados reais antes de tomar decisoes.</p></div>
+        {% endif %}
+      </div>
+      <div class="program-balance-board" id="program-balance-board"></div>
+      <div class="activity hidden" id="activity">
+        {% for item in activity %}
+        <div><span class="activity-icon {{ item.type }}">{{ '+' if item.type == 'credit' else '-' }}</span><p><strong>{{ item.description }}</strong><small>{{ item.program }} · {{ item.date }}</small></p><b class="{{ item.type }}">{{ "+" if item.miles > 0 else "" }}{{ "{:,.0f}".format(item.miles).replace(",", ".") }}</b></div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="results" class="section-block hidden">
+      <div class="section-heading">
+        <div><p class="eyebrow">MELHORES OPORTUNIDADES</p><h2>Ofertas encontradas</h2></div>
+        <select id="sort"><option value="value">Melhor uso das milhas</option><option value="miles">Menos milhas</option><option value="cash">Menor preco</option></select>
+      </div>
+      <div id="offer-list" class="offer-list"></div>
+    </section>
+
+    <section id="financas" class="section-block finance-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">FINANCAS NO MILHACERTA</p><h2>Controle financeiro integrado</h2></div>
+        <p class="section-note">Receitas, despesas, orcamento, metas, contas, recorrencias, portfolio, educacao, relatorios e backup em uma unica tela.</p>
+      </div>
+      <div class="finance-controlbar">
+        <label>Mes de trabalho<input id="finance-month" type="month"></label>
+        <div class="wallet-tools">
+          <button class="text-button" id="finance-top-card-expense" type="button">Nova despesa</button>
+          <button class="text-button" id="finance-top-invoices" type="button">Ver faturas</button>
+          <button class="text-button" id="finance-top-cpm" type="button">Enviar CPM</button>
+        </div>
+      </div>
+      <div class="finance-toolbar">
+        <button class="text-button active" type="button" data-finance-view="overview">Resumo</button>
+        <button class="text-button" type="button" data-finance-view="transactions">Lancamentos</button>
+        <button class="text-button" type="button" data-finance-view="cards">Cartoes</button>
+        <button class="text-button" type="button" data-finance-view="invoices">Faturas</button>
+        <button class="text-button" type="button" data-finance-view="planning">Planejamento</button>
+        <button class="text-button" type="button" data-finance-view="portfolio">Investimentos</button>
+        <button class="text-button" type="button" data-finance-view="reports">Relatorios</button>
+      </div>
+      <div id="finance-status" class="ops-status">Carregando dados financeiros locais...</div>
+      <div class="finance-kpis" id="finance-kpis"></div>
+
+      <div class="finance-view active" data-finance-panel="overview">
+        <div class="finance-grid">
+          <article><div class="panel-title"><p class="eyebrow">ACOES RAPIDAS</p><button class="text-button" id="finance-refresh" type="button">Atualizar</button></div><div class="wallet-tools"><button class="text-button" id="finance-quick-card-expense" type="button">Nova despesa no cartao</button><button class="text-button" id="finance-quick-cpm" type="button">Usar fatura no CPM</button><a class="text-button" href="#comparar-agora">Comparar viagem</a></div><div id="finance-action-dashboard" class="mini-list"></div></article>
+          <article><div class="panel-title"><p class="eyebrow">ALERTAS PROFISSIONAIS</p><span>Prioridade do mes</span></div><div id="finance-alert-list" class="mini-list"></div></article>
+          <article><div class="panel-title"><p class="eyebrow">DIAGNOSTICO</p><span>Saude financeira</span></div><div id="finance-diagnosis" class="mini-list"></div></article>
+          <article><div class="panel-title"><p class="eyebrow">CATEGORIAS</p><span>Ranking de gasto</span></div><div id="finance-category-ranking" class="mini-list"></div></article>
+          <article><div class="panel-title"><p class="eyebrow">RECOMENDACOES</p><span>Motor financeiro</span></div><div id="finance-recommendations" class="mini-list"></div></article>
+          <article><div class="panel-title"><p class="eyebrow">EDUCACAO</p><span>Com base nos seus dados</span></div><div id="finance-education" class="mini-list"></div></article>
+        </div>
+      </div>
+
+      <div class="finance-view" data-finance-panel="transactions">
+        <div class="finance-grid">
+          <article>
+            <div class="panel-title"><p class="eyebrow">NOVO LANCAMENTO</p><button class="text-button" id="finance-clear-transaction" type="button">Limpar</button></div>
+            <form id="finance-transaction-form" class="finance-form">
+              <input name="id" type="hidden">
+              <label>Tipo<select name="tx_type"><option value="Despesa">Despesa</option><option value="Receita">Receita</option></select></label>
+              <label>Data<input name="tx_date" type="date" required></label>
+              <label>Descricao<input name="description" required placeholder="Mercado, salario, passagem..."></label>
+              <label>Categoria<input name="category" list="finance-category-list" required></label>
+              <datalist id="finance-category-list"></datalist>
+              <label>Valor<input name="amount" inputmode="decimal" required placeholder="0,00"></label>
+              <label>Conta<input name="account"></label>
+              <label class="full">Observacao<input name="note" placeholder="Opcional"></label>
+              <div class="wallet-tools full"><button class="primary" type="submit">Salvar lancamento</button><button class="text-button danger" id="finance-delete-transaction" type="button">Excluir</button></div>
+            </form>
+          </article>
+          <article>
+            <div class="panel-title"><p class="eyebrow">LANCAMENTOS</p><button class="text-button" id="finance-export-csv" type="button">CSV</button></div>
+            <div class="finance-filters"><input id="finance-search" placeholder="Buscar"><select id="finance-type-filter"><option value="">Todos</option><option value="Despesa">Despesas</option><option value="Receita">Receitas</option></select></div>
+            <div id="finance-transaction-list" class="finance-table"></div>
+          </article>
+        </div>
+      </div>
+
+      <div class="finance-view" data-finance-panel="cards">
+        <div class="finance-grid">
+          <article>
+            <div class="panel-title"><p class="eyebrow">CARTAO FINANCEIRO</p><span>Gastos reais por cartao</span></div>
+            <form id="finance-card-form" class="finance-form">
+              <input name="id" type="hidden">
+              <label>Cartao da base<select name="catalogId" id="finance-base-card-select"><option value="">Selecionar cartao da base</option></select></label>
+              <input name="catalogName" type="hidden">
+              <label>Nome do cartao<input name="name" required placeholder="Ex.: Visa Infinite, Ultravioleta..."></label>
+              <label>Banco<input name="issuer" placeholder="Banco ou emissor"></label>
+              <label>Programa<select name="program" id="finance-card-program"></select></label>
+              <label>Fechamento<input name="closingDay" type="number" min="1" max="31" placeholder="Dia"></label>
+              <label>Vencimento<input name="dueDay" type="number" min="1" max="31" placeholder="Dia"></label>
+              <label>Limite<input name="limit" inputmode="decimal" placeholder="0,00"></label>
+              <label>Gasto minimo/beneficio<input name="targetMonthlySpend" inputmode="decimal" placeholder="0,00"></label>
+              <div class="wallet-tools full"><button class="primary" type="submit">Salvar cartao</button><button class="text-button danger" id="finance-delete-card" type="button">Excluir</button></div>
+            </form>
+          </article>
+          <article>
+            <div class="panel-title"><p class="eyebrow">DESPESA NO CARTAO</p><span>Entra nos lancamentos e no CPM</span></div>
+            <form id="finance-card-expense-form" class="finance-form">
+              <label>Cartao<select name="cardId" id="finance-card-select" required></select></label>
+              <label>Data<input name="tx_date" type="date" required></label>
+              <label>Descricao<input name="description" required placeholder="Mercado, passagem, assinatura..."></label>
+              <label>Categoria<input name="category" list="finance-category-list" required></label>
+              <label>Valor<input name="amount" inputmode="decimal" required placeholder="0,00"></label>
+              <label>Parcelas<input name="installments" type="number" min="1" max="60" value="1"></label>
+              <label>Mes da fatura<input name="billMonth" type="month"></label>
+              <label>Status<select name="status"><option value="confirmada">Confirmada</option><option value="pendente">Pendente</option><option value="paga">Paga</option><option value="estornada">Estornada</option></select></label>
+              <button class="primary full" type="submit">Cadastrar despesa</button>
+            </form>
+          </article>
+        </div>
+        <div class="finance-grid">
+          <article><div class="panel-title"><p class="eyebrow">MEUS CARTOES</p><button class="text-button" id="finance-sync-card-cpm" type="button">Usar na aba Cartoes</button></div><div id="finance-card-list" class="mini-list"></div></article>
+          <article><div class="panel-title"><p class="eyebrow">FATURA DO MES</p><span id="finance-card-month-label"></span></div><div id="finance-card-expense-list" class="finance-table"></div></article>
+        </div>
+      </div>
+
+      <div class="finance-view" data-finance-panel="invoices">
+        <div class="finance-grid finance-invoice-layout">
+          <article>
+            <div class="panel-title"><p class="eyebrow">FATURAS</p><span>Por cartao e mes</span></div>
+            <div id="finance-invoice-list" class="mini-list invoice-list"></div>
+          </article>
+          <article>
+            <div class="panel-title"><p class="eyebrow">DETALHE DA FATURA</p><span id="finance-invoice-title">Selecione uma fatura</span></div>
+            <div id="finance-invoice-actions" class="wallet-tools"></div>
+            <div id="finance-invoice-detail" class="finance-table invoice-table"></div>
+          </article>
+        </div>
+      </div>
+
+      <div class="finance-view" data-finance-panel="planning">
+        <div class="finance-grid">
+          <article>
+            <div class="panel-title"><p class="eyebrow">ORCAMENTO</p><span>Limite por categoria</span></div>
+            <form id="finance-budget-form" class="finance-form compact">
+              <label>Categoria<input name="category" list="finance-category-list" required></label>
+              <label>Limite mensal<input name="limit" inputmode="decimal" required></label>
+              <button class="primary" type="submit">Salvar limite</button>
+            </form>
+            <div id="finance-budget-list" class="mini-list"></div>
+          </article>
+          <article>
+            <div class="panel-title"><p class="eyebrow">METAS, CONTAS E RECORRENCIAS</p><span>Planejamento mensal</span></div>
+            <form id="finance-goal-form" class="finance-form compact">
+              <label>Meta<input name="name" required placeholder="Reserva, viagem..."></label>
+              <label>Valor alvo<input name="target" inputmode="decimal" required></label>
+              <label>Atual<input name="current" inputmode="decimal" placeholder="0"></label>
+              <button class="primary" type="submit">Salvar meta</button>
+            </form>
+            <form id="finance-recurring-form" class="finance-form compact">
+              <label>Recorrencia<input name="description" required placeholder="Aluguel, internet..."></label>
+              <label>Valor<input name="amount" inputmode="decimal" required></label>
+              <label>Categoria<input name="category" list="finance-category-list"></label>
+              <button class="text-button" type="submit">Adicionar fixa</button>
+            </form>
+            <div id="finance-plan-list" class="mini-list"></div>
+          </article>
+        </div>
+      </div>
+
+      <div class="finance-view" data-finance-panel="portfolio">
+        <div class="finance-grid">
+          <article>
+            <div class="panel-title"><p class="eyebrow">PERFIL DE INVESTIDOR</p><span>Reserva e aporte</span></div>
+            <form id="finance-profile-form" class="finance-form">
+              <label>Horizonte<select name="investorHorizon"><option value="short">Curto</option><option value="medium">Medio</option><option value="long">Longo</option></select></label>
+              <label>Risco<select name="investorRisk"><option value="low">Baixo</option><option value="moderate">Moderado</option><option value="high">Alto</option></select></label>
+              <label>Reserva atual<input name="emergencyReserve" inputmode="decimal"></label>
+              <label>Aporte mensal<input name="monthlyInvestment" inputmode="decimal"></label>
+              <label>Objetivo<select name="investmentGoal"><option value="reserve">Reserva</option><option value="growth">Crescimento</option><option value="income">Renda</option><option value="purchase">Compra planejada</option></select></label>
+              <button class="primary" type="submit">Salvar perfil</button>
+            </form>
+          </article>
+          <article>
+            <div class="panel-title"><p class="eyebrow">PORTFOLIO</p><button class="text-button" id="finance-add-portfolio" type="button">Adicionar ativo</button></div>
+            <form id="finance-portfolio-form" class="finance-form compact">
+              <label>Ativo<input name="name" required placeholder="Tesouro, ETF, acao..."></label>
+              <label>Tipo<select name="type"><option value="fixed">Renda fixa</option><option value="fund">Fundo</option><option value="stock">Acao</option><option value="crypto">Cripto</option><option value="other">Outro</option></select></label>
+              <label>Quantidade<input name="quantity" inputmode="decimal" required></label>
+              <label>Preco medio<input name="avgPrice" inputmode="decimal" required></label>
+              <label>Preco atual<input name="currentPrice" inputmode="decimal"></label>
+              <button class="primary" type="submit">Salvar ativo</button>
+            </form>
+            <div id="finance-portfolio-list" class="mini-list"></div>
+          </article>
+        </div>
+      </div>
+
+      <div class="finance-view" data-finance-panel="reports">
+        <div class="finance-grid">
+          <article><div class="panel-title"><p class="eyebrow">RELATORIOS</p><button class="text-button" id="finance-export-report" type="button">HTML</button></div><div id="finance-report-list" class="mini-list"></div></article>
+          <article>
+            <div class="panel-title"><p class="eyebrow">BACKUP FINANCEIRO</p><span>Compatibilidade com dados do Fina</span></div>
+            <div class="wallet-tools"><button class="text-button" id="finance-export-json" type="button">Exportar backup</button><button class="text-button" id="finance-import-json" type="button">Importar backup</button><input id="finance-import-file" class="hidden" type="file" accept=".json,application/json"></div>
+            <div id="finance-backup-status" class="ops-status">Backup financeiro local pronto.</div>
+          </article>
+          <article><div class="panel-title"><p class="eyebrow">AUDITORIA</p><span>Ultimas alteracoes</span></div><div id="finance-audit-list" class="mini-list"></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="transferir" class="transfer-section">
+      <div><p class="eyebrow">TRANSFIRA COM INTELIGENCIA</p><h2>Simule o bonus real</h2><p>Use o percentual da campanha recebida e cadastre a validade para receber avisos locais.</p></div>
+      <form id="transfer-form">
+        <label>Quantidade de milhas<input id="transfer-amount" type="number" min="1000" step="1000" value="20000"></label>
+        <label>Bonus da campanha (%)<input id="transfer-bonus" type="number" min="0" max="500" step="1" value="30"></label>
+        <button class="primary" type="submit">Simular transferencia</button>
+        <p id="quote-result" aria-live="polite"></p>
+      </form>
+      <div class="promotion-panel">
+        <div class="promotion-heading"><div><p class="eyebrow">AVISOS DE PROMOCOES</p><h3>Transferencias bonificadas</h3></div><span id="promotion-alert-count"></span></div>
+        <form id="promotion-form" class="promotion-form">
+          <label>Programa de origem<input name="source_program" placeholder="Livelo" required></label>
+          <label>Programa de destino<input name="destination_program" placeholder="Smiles" required></label>
+          <label>Bonus (%)<input name="bonus_percent" type="number" min="0.01" max="500" step="0.01" required></label>
+          <label>Inicio<input name="starts_on" id="promotion-start" type="date" required></label>
+          <label>Termino<input name="expires_on" id="promotion-end" type="date" required></label>
+          <label>Minimo de pontos<input name="minimum_points" type="number" min="0" value="0"></label>
+          <label>Observacoes<input name="notes" placeholder="Clube, limite, link..."></label>
+          <label class="check-label"><input name="registration_required" type="checkbox"> Exige cadastro previo</label>
+          <button class="primary" type="submit">Salvar promocao</button>
+        </form>
+        <div id="promotion-list" class="promotion-list"></div>
+      </div>
+    </section>
+
+    <section id="scraper" class="section-block scraper-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">SCRAPER STEALTH</p><h2>Scraping anti-bloqueio com Playwright</h2></div>
+        <p class="section-note">Extraia precos, milhas e bonus de qualquer site, mesmo com Cloudflare, CAPTCHA ou bloqueios. Usa Playwright com tecnicas anti-detecao.</p>
+      </div>
+      <div class="scraper-layout">
+        <form id="scraper-form" class="scraper-form">
+          <label>URL do site<input name="url" type="url" placeholder="https://www.exemplo.com/passagens"></label>
+          <label>Tipo de extracao<select name="kind"><option value="any">Qualquer</option><option value="flight">Voo</option><option value="hotel">Hospedagem</option><option value="car">Carro</option><option value="promotion">Promocao</option></select></label>
+          <label>Origem da rota<input name="origin" placeholder="GRU"></label>
+          <label>Destino da rota<input name="destination" placeholder="REC"></label>
+          <label>Data de ida<input name="departure_date" type="date"></label>
+          <label>Data de volta<input name="return_date" type="date"></label>
+          <label>Viajantes<input name="travelers" type="number" min="1" max="9" value="1"></label>
+          <label>Fonte rota<select name="source_id"><option value="">Auto</option><option value="google_flights">Google Voos</option><option value="ita_matrix">ITA Matrix</option><option value="google_hotels">Google Hoteis</option><option value="trivago">trivago</option><option value="kayak_hotels">KAYAK Hoteis</option><option value="programs_direct">Programas diretos</option></select></label>
+          <label class="check-label"><input name="stealth" type="checkbox" checked> Usar tecnicas anti-detecao (stealth)</label>
+          <label class="check-label"><input name="headless" type="checkbox"> Modo invisivel (headless)</label>
+          <label>Timeout (ms)<input name="timeout_ms" type="number" min="5000" max="120000" value="30000"></label>
+          <label>Esperar seletor CSS (opcional)<input name="wait_for_selector" placeholder=".preco-classe, #resultados"></label>
+          <label>Esperar texto (opcional)<input name="wait_for_text" placeholder="Resultados da busca"></label>
+          <label>Locale<select name="locale"><option value="">Auto (pt-BR)</option><option value="pt-BR">pt-BR</option><option value="en-US">en-US</option><option value="en-GB">en-GB</option></select></label>
+          <label>Maximo de itens<input name="max_items" type="number" min="1" max="200" value="50"></label>
+          <button class="text-button" id="scraper-use-main-search" type="button">Usar busca principal</button>
+          <button class="primary" type="submit">Executar scraping</button>
+          <button class="text-button" id="scraper-check-status" type="button">Verificar status</button>
+        </form>
+        <article id="scraper-result" class="scraper-result empty">
+          <div><span>S</span><h3>Resultado do scraping</h3><p>Preencha a URL e clique em Executar scraping para extrair dados automaticamente.</p></div>
+        </article>
+      </div>
+      <div id="scraper-status-panel" class="scraper-status-panel hidden">
+        <div class="panel-title"><p class="eyebrow">STATUS DO MODULO</p><button class="text-button" id="refresh-scraper-status" type="button">Atualizar</button></div>
+        <div id="scraper-status-content" class="ops-list"></div>
+      </div>
+      <p class="disclaimer">O scraper stealth usa Playwright com Chromium para simular um navegador real. Sites podem detectar e bloquear mesmo com tecnicas avancadas. Sempre confirme os dados extraidos na fonte original antes de tomar decisoes.</p>
+    </section>
+
+    <section id="operacao" class="section-block ops-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">OPERACAO</p><h2>Diagnostico, backup e release</h2></div>
+        <p class="section-note">Verifique versao, ambiente local, bases de dados e checklist antes de distribuir o instalador.</p>
+      </div>
+      <div class="ops-grid">
+        <article>
+          <div class="panel-title"><p class="eyebrow">SOBRE</p><button class="text-button" id="refresh-system-about" type="button">Atualizar</button></div>
+          <div id="system-about" class="ops-list"></div>
+          <div class="wallet-tools"><button class="text-button" id="open-data-dir" type="button">Abrir pasta de dados</button><button class="text-button" id="shutdown-app" type="button">Encerrar aplicativo</button><button class="text-button" id="refresh-system-logs" type="button">Ver logs</button><button class="text-button" id="check-updates" type="button">Verificar atualizacao</button><button class="text-button" id="reinstall-bot-browser" type="button">Reinstalar navegador do bot</button></div>
+          <div id="update-status" class="ops-status">Verificacao online pendente.</div>
+          <div id="system-logs" class="ops-log"></div>
+        </article>
+        <article>
+          <div class="panel-title"><p class="eyebrow">BACKUP LOCAL</p><button class="text-button" id="download-backup-secondary" type="button">Baixar JSON</button></div>
+          <p>Exporte carteira, perfis e historico diario em um arquivo local. A importacao fica na carteira rapida.</p>
+          <div id="backup-status" class="ops-status">Nenhum backup executado nesta sessao.</div>
+        </article>
+        <article>
+          <div class="panel-title"><p class="eyebrow">CHECKLIST V22</p><button class="text-button" id="refresh-release-checklist" type="button">Atualizar</button></div>
+          <div id="release-checklist" class="ops-list"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>MilhaCerta</span><p>Planeje melhor. Viaje mais.</p><small>{% if demo_mode %}Modo demonstracao ativo.{% else %}Decisoes baseadas nos dados informados por voce.{% endif %}</small></footer>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='app.js') }}?v={{ app_version }}"></script>
+  <script src="{{ url_for('static', filename='finance.js') }}?v={{ app_version }}"></script>
+</body>
+</html>
